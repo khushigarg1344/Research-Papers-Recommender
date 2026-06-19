@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Research Paper Recommender</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container fade-in">
+    <h1 class="title">🔍 Research Paper & Subject Recommender</h1>
+
+    <form class="card zoom-in" method="POST" enctype="multipart/form-data">
+        <h3>📄 Upload Research Paper (PDF)</h3>
+        <input class="input" type="file" name="pdf_file" accept=".pdf">
+
+        <h3>OR</h3>
+        <h3>📝 Enter Paper Details</h3>
+
+        <label>Title</label>
+        <input class="input" type="text" name="title" placeholder="Enter title">
+
+        <label>Abstract</label>
+        <textarea class="input" name="abstract" rows="6" placeholder="Paste abstract here"></textarea>
+
+        <button class="btn" type="submit">✨ Get Recommendations</button>
+    </form>
+</div>
+
+</body>
+</html>

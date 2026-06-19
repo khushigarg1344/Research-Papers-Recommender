@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Research Paper Recommender - Results</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+</head>
+
+<body class="light-theme">
+
+    <div class="bg-circle circle1"></div>
+    <div class="bg-circle circle2"></div>
+
+    <div class="result-container fade-in">
+
+        <h2>✅ Predicted Subject Area: <span class="highlight">{{ subject }}</span></h2>
+
+        <!-- Extracted Info -->
+        <div class="card slide-up">
+            <h3>📑 Extracted Information</h3>
+            <p><b>📌 Title:</b> {{ title }}</p>
+            <p><b>✍ Abstract:</b> {{ abstract }}</p>
+        </div>
+
+        <!-- Summary -->
+        <div class="card slide-up">
+            <h3>📝 AI Summary</h3>
+            <p>{{ summary }}</p>
+        </div>
+
+        <!-- Keywords -->
+        <div class="card slide-up">
+            <h3>🔑 Top Keywords</h3>
+            <div class="keyword-box">
+                {% for kw in keywords %}
+                    <span class="keyword-tag">{{ kw }}</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="card slide-up">
+            <h3>📚 Recommended Research Papers</h3>
+
+            {% if recommendations %}
+                <ul class="paper-list">
+                    {% for paper in recommendations %}
+                    <li class="paper-card">
+                        <b>{{ paper.title }}</b><br>
+                        <span class="subject-chip">{{ paper.subject }}</span><br>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No recommendations found.</p>
+            {% endif %}
+        </div>
+
+        <a href="/" class="back-btn">🔄 Upload Another Paper</a>
+
+    </div>
+</body>
+</html>
