@@ -1,9 +1,16 @@
-from transformers import pipeline
+classifier = None
+
+def _get_classifier():
+    global classifier
+    if classifier is None:
+        from transformers import pipeline
+        classifier = pipeline(
+            "zero-shot-classification",
+            model="facebook/bart-large-mnli",
+        )
+    return classifier
 
 def predict_subject(text):
-    classifier = pipeline("zero-shot-classification",
-                          model="facebook/bart-large-mnli")
-    
     candidate_labels = [
         "Artificial Intelligence",
         "Machine Learning",
@@ -18,5 +25,9 @@ def predict_subject(text):
         "Biology"
     ]
     
-    result = classifier(text, candidate_labels)
+    try:
+        result = _get_classifier()(text, candidate_labels)
+    except Exception as exc:
+        print(f"[subject_classifier] Failed to classify subject: {exc}")
+        return "Unclassified"
     return result["labels"][0]  # Most likely subject

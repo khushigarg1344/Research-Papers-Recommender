@@ -49,6 +49,17 @@
                     <li class="paper-card">
                         <b>{{ paper.title }}</b><br>
                         <span class="subject-chip">{{ paper.subject }}</span><br>
+                        {% if paper.link %}
+                        <a href="{{ paper.link }}" target="_blank">Open paper</a>
+                        {% endif %}
+                        {% if user %}
+                        <form action="/bookmark" method="POST" class="bookmark-form">
+                            <input type="hidden" name="paper_link" value="{{ paper.link or paper.title }}">
+                            <input type="hidden" name="title" value="{{ paper.title }}">
+                            <input type="hidden" name="subject" value="{{ paper.subject }}">
+                            <button type="submit" class="btn btn-small">Save</button>
+                        </form>
+                        {% endif %}
                     </li>
                     {% endfor %}
                 </ul>
@@ -57,7 +68,23 @@
             {% endif %}
         </div>
 
-        <a href="/" class="back-btn">🔄 Upload Another Paper</a>
+        {% if user %}
+        <div class="card slide-up">
+            <h3>💾 Save This Paper</h3>
+            <form action="/bookmark" method="POST">
+                <input type="hidden" name="paper_link" value="{{ bookmark_link or title }}">
+                <input type="hidden" name="title" value="{{ title }}">
+                <input type="hidden" name="subject" value="{{ subject }}">
+                <button class="btn" type="submit">Bookmark Current Paper</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="button-row">
+            <a href="/index" class="back-btn">🔄 Upload Another Paper</a>
+            <a href="/search" class="back-btn">🔎 Search Papers</a>
+            {% if user %}<a href="/dashboard" class="back-btn">📊 Dashboard</a>{% endif %}
+        </div>
 
     </div>
 </body>

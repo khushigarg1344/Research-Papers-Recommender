@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register | AI Scholar</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container fade-in">
+    <div class="card">
+      <h1>Register</h1>
+      <form method="POST">
+        <label>Username</label>
+        <input class="input" type="text" name="username" placeholder="Choose a username" required>
+        <label>Password</label>
+        <input class="input" type="password" name="password" placeholder="Choose a password" required>
+        <label>Research Interests</label>
+        <input class="input" type="text" name="interests" placeholder="e.g. NLP, computer vision, AI" required>
+        <button class="btn" type="submit">Create Account</button>
+      </form>
+      <p>Already have an account? <a href="/login">Login here</a>.</p>
+    </div>
+  </div>
+</body>
+</html>

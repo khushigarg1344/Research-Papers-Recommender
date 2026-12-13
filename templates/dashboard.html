@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard | AI Scholar</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container fade-in">
+    <div class="card">
+      <h1>Welcome, {{ user.username }}</h1>
+      <p><strong>Your interests:</strong> {{ interests|join(', ') }}</p>
+      <div class="button-row">
+        <a href="/index" class="btn">Upload Paper</a>
+        <a href="/search" class="btn btn-alt">Search Papers</a>
+        <a href="/logout" class="btn">Logout</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recommended for You</h2>
+      {% if recommendations %}
+        <ul class="paper-list">
+          {% for paper in recommendations %}
+            <li class="paper-card">
+              <b>{{ paper.title }}</b><br>
+              <span class="subject-chip">{{ paper.subject }}</span><br>
+              {% if paper.link %}<a href="{{ paper.link }}" target="_blank">Read paper</a>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>We need more data to tailor recommendations. Try searching or uploading a paper.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Recent Searches</h2>
+      {% if recent_searches %}
+        <ul>
+          {% for item in recent_searches %}
+            <li>{{ item.description }} <span class="meta">({{ item.created_at }})</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>No recent searches yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Reading History</h2>
+      {% if history %}
+        <ul>
+          {% for item in history %}
+            <li>{{ item.action }} - {{ item.description }} <span class="meta">({{ item.created_at }})</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Your recent activity will appear here.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Bookmarks</h2>
+      {% if bookmarks %}
+        <ul class="paper-list">
+          {% for paper in bookmarks %}
+            <li class="paper-card">
+              <b>{{ paper.title }}</b><br>
+              <span class="subject-chip">{{ paper.subject }}</span><br>
+              {% if paper.paper_link %}<a href="{{ paper.paper_link }}" target="_blank">Open</a>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>You have no saved papers yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>

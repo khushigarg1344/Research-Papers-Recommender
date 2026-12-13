@@ -25,6 +25,15 @@
 
         <button class="btn" type="submit">✨ Get Recommendations</button>
     </form>
+
+    <div class="card info-card">
+        <h3>Quick actions</h3>
+        <p>Use the search feature to find papers by title, author, keywords, or research field.</p>
+        <a href="/search" class="btn btn-alt">Search Papers</a>
+        {% if user %}
+        <a href="/dashboard" class="btn">Go to Dashboard</a>
+        {% endif %}
+    </div>
 </div>
 
 </body>

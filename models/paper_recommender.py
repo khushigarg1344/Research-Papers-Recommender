@@ -91,7 +91,7 @@ def _ensure_model_loaded():
     global _sentence_model, _paper_embeddings, _papers_df
     if _sentence_model is None:
         try:
-            from sentence_transformers import SentenceTransformer, util
+            from sentence_transformers import SentenceTransformer
             _sentence_model = SentenceTransformer('all-MiniLM-L6-v2')  # small & CPU-friendly
             _papers_df = _load_papers_df()
             # Compute embeddings for abstracts (handle empty abstracts)
@@ -106,7 +106,83 @@ def _ensure_model_loaded():
             _sentence_model = None
             _paper_embeddings = None
 
-def recommend_papers(query_text, top_n=5):
+
+def _normalize_text(text):
+    return str(text).lower().strip()
+
+
+def _score_text(query, text):
+    if not query or not text:
+        return 0
+    target = _normalize_text(text)
+    score = 0
+    if query in target:
+        score += 10
+    score += sum(1 for token in query.split() if token and token in target)
+    return score
+
+
+def _apply_subject_bias(results, subject_bias):
+    if not subject_bias:
+        return results
+
+    all_biases = subject_bias
+    if isinstance(subject_bias, str):
+        all_biases = [subject_bias]
+    bias_terms = [str(x).lower() for x in all_biases if x]
+
+    for item in results:
+        subject_text = _normalize_text(item.get('subject', ''))
+        if any(bias in subject_text for bias in bias_terms):
+            item['score'] = float(item.get('score', 0)) + 0.25
+
+    return sorted(results, key=lambda x: x.get('score', 0), reverse=True)[:len(results)]
+
+
+def search_papers(title=None, author=None, keywords=None, field=None, top_n=20):
+    df = _load_papers_df()
+    if df is None or df.empty:
+        return []
+
+    title_query = _normalize_text(title)
+    author_query = _normalize_text(author)
+    keywords_query = _normalize_text(keywords)
+    field_query = _normalize_text(field)
+
+    results = []
+    for _, row in df.iterrows():
+        score = 0
+        title_text = _normalize_text(row.get('title', ''))
+        abstract_text = _normalize_text(row.get('abstract', ''))
+        subject_text = _normalize_text(row.get('subject', ''))
+        author_text = _normalize_text(row.get('author', ''))
+
+        if title_query:
+            score += _score_text(title_query, title_text) * 2
+        if author_query:
+            score += _score_text(author_query, author_text) * 3
+        if keywords_query:
+            for keyword in keywords_query.split():
+                score += _score_text(keyword, title_text)
+                score += _score_text(keyword, abstract_text)
+        if field_query:
+            score += _score_text(field_query, subject_text) * 4
+
+        if score > 0:
+            results.append({
+                'title': row.get('title', ''),
+                'abstract': row.get('abstract', ''),
+                'subject': row.get('subject', ''),
+                'link': row.get('link', ''),
+                'author': row.get('author', ''),
+                'score': float(score),
+            })
+
+    results.sort(key=lambda x: x['score'], reverse=True)
+    return results[:top_n]
+
+
+def recommend_papers(query_text, top_n=5, subject_bias=None):
     """
     Returns list of dicts: {title, subject, link, score}
     This function is safe to call even if papers.csv or model is missing.
@@ -116,32 +192,28 @@ def recommend_papers(query_text, top_n=5):
         return []
 
     _ensure_model_loaded()
+    normalized_query = _normalize_text(query_text)
 
     # If model or embeddings are not available, return simple text-match fallback
     if _sentence_model is None or _paper_embeddings is None:
         df = _load_papers_df()
-        # quick TF-IDF-like fallback using substring match or simple scoring
-        q = str(query_text).lower()
         scores = []
         for _, row in df.iterrows():
-            text = (str(row.get("title","")) + " " + str(row.get("abstract",""))).lower()
-            score = 0
-            if q in text:
-                score += 10
-            # count overlap of words
-            score += sum(1 for w in q.split() if w in text)
+            text = _normalize_text(str(row.get('title', '')) + ' ' + str(row.get('abstract', '')) + ' ' + str(row.get('subject', '')))
+            score = _score_text(normalized_query, text)
             scores.append(score)
-        df["score_tmp"] = scores
-        df_sorted = df.sort_values("score_tmp", ascending=False).head(top_n)
-        results = []
-        for _, r in df_sorted.iterrows():
-            results.append({
-                "title": r.get("title",""),
-                "subject": r.get("subject",""),
-                "link": r.get("link",""),
-                "score": float(r.get("score_tmp", 0))
-            })
-        return results
+        df['score_tmp'] = scores
+        df_sorted = df.sort_values('score_tmp', ascending=False).head(top_n)
+        results = [
+            {
+                'title': r.get('title', ''),
+                'subject': r.get('subject', ''),
+                'link': r.get('link', ''),
+                'score': float(r.get('score_tmp', 0)),
+            }
+            for _, r in df_sorted.iterrows()
+        ]
+        return _apply_subject_bias(results, subject_bias)
 
     # Normal path: semantic similarity with sentence-transformers
     try:
@@ -155,12 +227,12 @@ def recommend_papers(query_text, top_n=5):
             score = float(score_tensor)
             row = _papers_df.iloc[idx]
             results.append({
-                "title": row.get("title",""),
-                "subject": row.get("subject",""),
-                "link": row.get("link",""),
-                "score": score
+                'title': row.get('title', ''),
+                'subject': row.get('subject', ''),
+                'link': row.get('link', ''),
+                'score': score
             })
-        return results
+        return _apply_subject_bias(results, subject_bias)
     except Exception as e:
         print(f"[paper_recommender] Error during similarity search: {e}")
         return []

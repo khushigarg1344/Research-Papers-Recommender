@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Search Papers | AI Scholar</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container fade-in">
+    <div class="card">
+      <h1>Search Research Papers</h1>
+      <form method="POST">
+        <label>Title</label>
+        <input class="input" type="text" name="title" placeholder="Paper title">
+        <label>Author</label>
+        <input class="input" type="text" name="author" placeholder="Author name">
+        <label>Keywords</label>
+        <input class="input" type="text" name="keywords" placeholder="keywords or phrases">
+        <label>Research Field</label>
+        <input class="input" type="text" name="field" placeholder="e.g. Machine Learning">
+        <button class="btn" type="submit">Search</button>
+      </form>
+    </div>
+
+    {% if query_description %}
+      <div class="card">
+        <h2>Search Results for:</h2>
+        <p>{{ query_description }}</p>
+      </div>
+    {% endif %}
+
+    {% if results %}
+      <div class="card">
+        <h2>Found {{ results|length }} papers</h2>
+        <ul class="paper-list">
+          {% for paper in results %}
+            <li class="paper-card">
+              <b>{{ paper.title }}</b><br>
+              <span class="subject-chip">{{ paper.subject }}</span><br>
+              <small>{{ paper.author }}</small><br>
+              {% if paper.link %}<a href="{{ paper.link }}" target="_blank">Read paper</a>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <div class="button-row">
+      <a href="/index" class="back-btn">Upload a paper</a>
+      <a href="/" class="back-btn">Home</a>
+    </div>
+  </div>
+</body>
+</html>

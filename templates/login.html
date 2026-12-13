@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login | AI Scholar</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container fade-in">
+    <div class="card">
+      <h1>Login</h1>
+      <form method="POST">
+        <label>Username</label>
+        <input class="input" type="text" name="username" placeholder="Your username" required>
+        <label>Password</label>
+        <input class="input" type="password" name="password" placeholder="Your password" required>
+        <button class="btn" type="submit">Login</button>
+      </form>
+      <p>Don't have an account? <a href="/register">Register here</a>.</p>
+    </div>
+  </div>
+</body>
+</html>
