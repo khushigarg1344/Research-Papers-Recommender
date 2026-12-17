@@ -2,9 +2,6 @@
 import os
 import pandas as pd
 
-# Lazy imports for heavy libs — only when recommend_papers is called
-_sentence_model = None
-_paper_embeddings = None
 _papers_df = None
 
 def _find_csv():
@@ -86,26 +83,6 @@ def _load_papers_df():
     _papers_df = df
     print("[paper_recommender] Warning: papers.csv not found — using fallback sample dataset.")
     return _papers_df
-
-def _ensure_model_loaded():
-    global _sentence_model, _paper_embeddings, _papers_df
-    if _sentence_model is None:
-        try:
-            from sentence_transformers import SentenceTransformer
-            _sentence_model = SentenceTransformer('all-MiniLM-L6-v2')  # small & CPU-friendly
-            _papers_df = _load_papers_df()
-            # Compute embeddings for abstracts (handle empty abstracts)
-            abstracts = _papers_df["abstract"].fillna("").astype(str).tolist()
-            if len(abstracts) == 0:
-                _paper_embeddings = None
-            else:
-                _paper_embeddings = _sentence_model.encode(abstracts, convert_to_tensor=True)
-        except Exception as e:
-            # If model fails to load, set to None and print helpful error (won't crash import)
-            print(f"[paper_recommender] Failed to load sentence-transformers model: {e}")
-            _sentence_model = None
-            _paper_embeddings = None
-
 
 def _normalize_text(text):
     return str(text).lower().strip()
@@ -191,49 +168,23 @@ def recommend_papers(query_text, top_n=5, subject_bias=None):
     if not query_text or not str(query_text).strip():
         return []
 
-    if os.environ.get("ENABLE_HEAVY_MODELS") == "1":
-        _ensure_model_loaded()
     normalized_query = _normalize_text(query_text)
 
-    # If model or embeddings are not available, return simple text-match fallback
-    if _sentence_model is None or _paper_embeddings is None:
-        df = _load_papers_df()
-        scores = []
-        for _, row in df.iterrows():
-            text = _normalize_text(str(row.get('title', '')) + ' ' + str(row.get('abstract', '')) + ' ' + str(row.get('subject', '')))
-            score = _score_text(normalized_query, text)
-            scores.append(score)
-        df['score_tmp'] = scores
-        df_sorted = df.sort_values('score_tmp', ascending=False).head(top_n)
-        results = [
-            {
-                'title': r.get('title', ''),
-                'subject': r.get('subject', ''),
-                'link': r.get('link', ''),
-                'score': float(r.get('score_tmp', 0)),
-            }
-            for _, r in df_sorted.iterrows()
-        ]
-        return _apply_subject_bias(results, subject_bias)
-
-    # Normal path: semantic similarity with sentence-transformers
-    try:
-        from sentence_transformers import util
-        q_emb = _sentence_model.encode(str(query_text), convert_to_tensor=True)
-        scores = util.cos_sim(q_emb, _paper_embeddings)[0]  # tensor
-        top = scores.topk(min(top_n, len(scores)))
-        results = []
-        for score_tensor, idx in zip(top[0], top[1]):
-            idx = int(idx)
-            score = float(score_tensor)
-            row = _papers_df.iloc[idx]
-            results.append({
-                'title': row.get('title', ''),
-                'subject': row.get('subject', ''),
-                'link': row.get('link', ''),
-                'score': score
-            })
-        return _apply_subject_bias(results, subject_bias)
-    except Exception as e:
-        print(f"[paper_recommender] Error during similarity search: {e}")
-        return []
+    df = _load_papers_df()
+    scores = []
+    for _, row in df.iterrows():
+        text = _normalize_text(str(row.get('title', '')) + ' ' + str(row.get('abstract', '')) + ' ' + str(row.get('subject', '')))
+        score = _score_text(normalized_query, text)
+        scores.append(score)
+    df['score_tmp'] = scores
+    df_sorted = df.sort_values('score_tmp', ascending=False).head(top_n)
+    results = [
+        {
+            'title': r.get('title', ''),
+            'subject': r.get('subject', ''),
+            'link': r.get('link', ''),
+            'score': float(r.get('score_tmp', 0)),
+        }
+        for _, r in df_sorted.iterrows()
+    ]
+    return _apply_subject_bias(results, subject_bias)

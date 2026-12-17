@@ -1,17 +1,4 @@
-import os
 import re
-
-classifier = None
-
-def _get_classifier():
-    global classifier
-    if classifier is None:
-        from transformers import pipeline
-        classifier = pipeline(
-            "zero-shot-classification",
-            model="facebook/bart-large-mnli",
-        )
-    return classifier
 
 def predict_subject(text):
     candidate_labels = [
@@ -28,13 +15,6 @@ def predict_subject(text):
         "Biology"
     ]
     
-    if os.environ.get("ENABLE_HEAVY_MODELS") == "1":
-        try:
-            result = _get_classifier()(text, candidate_labels)
-            return result["labels"][0]
-        except Exception as exc:
-            print(f"[subject_classifier] Failed to classify subject: {exc}")
-
     text = re.sub(r"[^a-z0-9\s-]", " ", text.lower())
     keywords = {
         "Artificial Intelligence": {"artificial intelligence", " ai "},
