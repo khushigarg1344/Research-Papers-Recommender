@@ -191,7 +191,8 @@ def recommend_papers(query_text, top_n=5, subject_bias=None):
     if not query_text or not str(query_text).strip():
         return []
 
-    _ensure_model_loaded()
+    if os.environ.get("ENABLE_HEAVY_MODELS") == "1":
+        _ensure_model_loaded()
     normalized_query = _normalize_text(query_text)
 
     # If model or embeddings are not available, return simple text-match fallback

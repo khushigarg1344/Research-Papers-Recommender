@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 import os
+import tempfile
 from utils.preprocess import clean_text
 from utils.pdf_extractor import extract_text_from_pdf, extract_title_and_abstract
 from utils.summarizer import generate_summary
@@ -22,9 +23,11 @@ from models.db import (
     get_user_interests,
 )
 from flask_mail import Mail, Message
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'your_secret_key_here')
+app.config['MAX_CONTENT_LENGTH'] = 20 * 1024 * 1024
 
 # Folder to store uploaded PDFs
 app.config['UPLOAD_FOLDER'] = 'uploads'
@@ -197,15 +200,33 @@ def index():
     if request.method == 'POST':
         title, abstract = '', ''
 
-        if 'pdf_file' in request.files:
-            pdf = request.files['pdf_file']
-            if pdf and pdf.filename.endswith('.pdf'):
-                pdf_path = os.path.join(app.config['UPLOAD_FOLDER'], pdf.filename)
-                pdf.save(pdf_path)
-                text = extract_text_from_pdf(pdf_path)
+        pdf = request.files.get('pdf_file')
+        if pdf and pdf.filename:
+            if not secure_filename(pdf.filename).lower().endswith('.pdf'):
+                flash('Please upload a valid PDF file.', 'error')
+                return redirect(url_for('index'))
+
+            temp_path = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    suffix='.pdf',
+                    dir=app.config['UPLOAD_FOLDER'],
+                    delete=False,
+                ) as temp_file:
+                    temp_path = temp_file.name
+                pdf.save(temp_path)
+                text = extract_text_from_pdf(temp_path)
                 title, abstract = extract_title_and_abstract(text)
-        else:
-            text = ''
+                if not text:
+                    flash('No text could be extracted from this PDF. Try another file or enter the details manually.', 'error')
+                    return redirect(url_for('index'))
+            except Exception as exc:
+                app.logger.warning('Failed to process uploaded PDF: %s', exc)
+                flash('We could not read that PDF. Check that it is not damaged or password-protected, then try again.', 'error')
+                return redirect(url_for('index'))
+            finally:
+                if temp_path and os.path.exists(temp_path):
+                    os.remove(temp_path)
 
         if not title:
             title = request.form.get('title', '')
@@ -236,6 +257,12 @@ def index():
         )
 
     return render_template('index.html', user=current_user())
+
+
+@app.errorhandler(413)
+def request_entity_too_large(_error):
+    flash('The PDF is too large. Please upload a file smaller than 20 MB.', 'error')
+    return redirect(url_for('index'))
 
 
 @app.route('/result')
